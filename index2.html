@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кубик множення</title>
+<meta name="claude:search" content="Гра для вивчення таблиці множення і ділення у стилі кубика Рубіка. Кубик перемішано, і кожна правильна відповідь повертає одну грань на місце. Можна обрати множення, ділення або обидва, таблиці від 2 до 9, п'ять рівнів складності та формати: вибір правильного твердження, вписування відповіді, правда чи неправда, пропущене число.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e10);--ink:light-dark(#141414,#f3f3f3);--mute:light-dark(#5d5d5d,#a9a9ad);--card:light-dark(#ffffff,#1b1b20);--line:light-dark(#141414,#3a3a42);--yel:#ffd500;--red:#d0102e;--grn:#00a651;--house:#141414}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--yel);color:#141414;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:-.02em}
+header p{margin:0;font-size:15px;flex:1 1 260px}
+.logo{width:40px;height:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#141414;padding:3px;border-radius:7px;flex:none}
+.logo i{border-radius:2px}
+.hbtn{background:#141414;color:#fff;border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:500}
+</style>
+<header>
+  <div class="logo" aria-hidden="true"><i style="background:#d0102e"></i><i style="background:#fff"></i><i style="background:#00a651"></i><i style="background:#ff6a00"></i><i style="background:#ffd500"></i><i style="background:#0a4fc4"></i><i style="background:#00a651"></i><i style="background:#d0102e"></i><i style="background:#fff"></i></div>
+  <h1>Кубик множення</h1>
+  <p id="hdrSub">Кожен поворот кубика — це правильне твердження з таблиці множення.</p>
+  <button class="hbtn" id="sndBtn" aria-pressed="true">Звук: увімк.</button>
+  <button class="hbtn" id="menuBtn">Нова гра</button>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);min-height:calc(100vh - 68px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--house);position:relative;min-height:440px;perspective:1000px;display:grid;place-items:center;touch-action:none;cursor:grab;overflow:hidden;--c:clamp(56px,13vw,96px)}
+@media(max-width:900px){.stage{min-height:min(78vw,430px);--c:clamp(50px,17vw,84px)}}
+.stage:active{cursor:grabbing}
+.spin{transform-style:preserve-3d}
+.spin.win{animation:win 1.6s cubic-bezier(.3,.7,.3,1)}
+@keyframes win{50%{transform:rotateY(180deg) scale(1.12)}100%{transform:rotateY(360deg)}}
+.cube{width:var(--c);height:var(--c);position:relative;transform-style:preserve-3d}
+.cubie{position:absolute;inset:0;transform-style:preserve-3d}
+.f{position:absolute;inset:0;background:#0b0b0b;border-radius:12%;backface-visibility:hidden}
+.st{position:absolute;inset:6%;border-radius:12%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.st b{font-size:calc(var(--c)*.25);font-weight:700;white-space:nowrap}
+.st.ctr b{font-size:calc(var(--c)*.46);font-weight:900}
+.st.ctr small{font-size:calc(var(--c)*.13);margin-top:2px}
+.hint{position:absolute;left:16px;bottom:14px;color:#9a9aa0;font-size:13px;margin:0;max-width:55%}
+.view{position:absolute;right:14px;bottom:10px;background:#2a2a30;color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-size:14px}
+.mvtag{position:absolute;left:16px;top:14px;background:var(--yel);color:#141414;border-radius:10px;padding:6px 12px;font-weight:700;font-size:18px}
+.conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(520px) rotate(720deg);opacity:.2}}
+</style>
+<main>
+<section class="stage" id="stage" aria-label="Кубик. Потягни, щоб покрутити вид.">
+  <div class="mvtag" id="mvtag" hidden></div>
+  <div class="spin" id="spin"><div class="cube" id="cube"></div></div>
+  <p class="hint">Потягни, щоб оглянути кубик з усіх боків</p>
+  <button class="view" id="viewBtn">Скинути вид</button>
+</section>
+
+<style>
+.panel{padding:20px;display:flex;flex-direction:column;gap:18px;border-left:3px solid var(--line)}
+@media(max-width:900px){.panel{border-left:0}}
+.prog{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.prog h2{font-size:clamp(32px,5vw,46px);font-weight:900}
+.prog span{color:var(--mute);font-size:15px;text-align:end}
+.bar{height:14px;border:3px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--grn);width:0;transition:width .4s}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats div{border:2px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.stats b{display:block;font-size:22px;font-weight:700;line-height:1.1}
+.stats small{font-size:13px;color:var(--mute)}
+.q h3{font-size:22px;font-weight:700;margin-bottom:4px}
+.q > p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.qt{height:8px;border-radius:6px;background:color-mix(in srgb,var(--line) 15%,transparent);overflow:hidden;margin-bottom:12px}
+.qt i{display:block;height:100%;background:var(--red);width:100%}
+.qt[hidden]{display:none}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card,.key,.tfb{position:relative;background:var(--card);border:3px solid var(--line);border-radius:14px;min-height:72px;font-size:clamp(20px,2.6vw,26px);font-weight:700;box-shadow:0 5px 0 var(--line);transition:transform .08s,box-shadow .08s;padding:8px}
+.card:hover,.key:hover,.tfb:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--line)}
+.card:active,.key:active,.tfb:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+.card kbd,.tfb kbd{position:absolute;top:5px;left:8px;font:500 12px Rubik,sans-serif;color:var(--mute)}
+.ok{background:var(--grn)!important;color:#fff!important;border-color:#00702f!important;box-shadow:0 5px 0 #00702f!important}
+.bad{background:var(--red)!important;color:#fff!important;border-color:#8a0a1f!important;box-shadow:0 5px 0 #8a0a1f!important;animation:shake .4s}
+.dim{opacity:.4}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.expr{font-size:clamp(34px,6vw,48px);font-weight:900;text-align:center;margin:4px 0 16px;line-height:1.1;white-space:nowrap}
+.slot{display:inline-block;min-width:1.8em;border-bottom:5px solid var(--yel);padding:0 6px;color:var(--ink)}
+.slot.empty{color:var(--mute)}
+.slot.ok,.slot.bad{border-radius:10px;border-bottom-width:0}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.key{min-height:58px}
+.key.go2{background:var(--yel);color:#141414;border-color:#141414}
+.tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tfb{min-height:80px}
+.log h3{font-size:17px;font-weight:700;margin-bottom:8px}
+.log ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto}
+.log li{display:flex;gap:10px;align-items:center;font-size:16px;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent);padding-bottom:5px}
+.log li em{font-style:normal;background:var(--yel);color:#141414;border-radius:6px;padding:0 7px;font-weight:700;font-size:14px;flex:none}
+.log li.x em{background:var(--red);color:#fff}
+.log li s{color:var(--mute)}
+.log .none{color:var(--mute);font-size:15px}
+</style>
+<section class="panel">
+  <div>
+    <div class="prog"><h2 id="left">—</h2><span id="leftLbl">ходів до зібраного кубика</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+  </div>
+  <div class="stats">
+    <div><b id="sRight">0</b><small>правильно</small></div>
+    <div><b id="sWrong">0</b><small>помилки</small></div>
+    <div><b id="sStreak">0</b><small>серія</small></div>
+    <div><b id="sTime">0:00</b><small>час</small></div>
+  </div>
+  <div class="q">
+    <h3 id="qTitle">Обери налаштування</h3>
+    <p id="qSub">Правильна відповідь повертає грань на місце. Помилка — кубик перемішується ще на один хід.</p>
+    <div class="qt" id="qt" hidden><i id="qtFill"></i></div>
+    <div id="qBox"></div>
+  </div>
+  <div class="log">
+    <h3>Твої ходи</h3>
+    <ol id="log"><li class="none">Тут з'являтимуться правильні твердження, якими ти крутив кубик.</li></ol>
+  </div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,10,12,.72);display:grid;place-items:center;padding:16px;z-index:10}
+.ov[hidden]{display:none}
+.box{background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:20px;max-width:620px;width:100%;padding:24px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 8px 0 var(--yel)}
+.box h2{font-size:clamp(30px,5vw,42px);font-weight:900;margin-bottom:8px}
+.box > p{margin:0 0 16px;color:var(--mute)}
+.grp{margin-bottom:16px}
+.grp h3{font-size:17px;font-weight:700;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:3px solid var(--line);background:transparent;border-radius:12px;min-height:44px;padding:6px 14px;text-align:start;line-height:1.25}
+.chip small{display:block;color:var(--mute);font-size:13px}
+.chip.num{min-width:52px;text-align:center;font-size:20px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--yel);color:#141414;border-color:#141414}
+.chip[aria-pressed=true] small{color:#3a3a3a}
+.go{background:#141414;color:#fff;border:3px solid #141414;border-radius:14px;min-height:54px;padding:0 26px;font-size:20px;font-weight:700;box-shadow:0 5px 0 var(--yel)}
+:root[data-theme=dark] .go{background:var(--yel);color:#141414;border-color:var(--yel);box-shadow:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:var(--yel);color:#141414;border-color:var(--yel);box-shadow:none}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ghost{background:transparent;border:3px solid var(--line);border-radius:14px;min-height:44px;padding:0 16px;font-size:15px;font-weight:500}
+.how{margin:0 0 18px;padding-inline-start:20px;font-size:15px}
+.stars{font-size:46px;color:var(--yel);letter-spacing:6px;line-height:1;margin:4px 0 10px;-webkit-text-stroke:2px #141414}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.res div{border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.res b{display:block;font-size:24px}
+.res small{color:var(--mute);font-size:13px}
+.rev{margin:0 0 18px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.rev li{background:var(--yel);color:#141414;border-radius:10px;padding:4px 10px;font-weight:700}
+</style>
+<div class="ov" id="startOv">
+  <div class="box" role="dialog" aria-labelledby="stTitle">
+    <h2 id="stTitle">Збери кубик знаннями</h2>
+    <ol class="how">
+      <li>Кубик перемішано. Над ним показано хід, який повертає грань назад.</li>
+      <li>Дай правильну відповідь — кубик зробить цей поворот.</li>
+      <li>Помилився — кубик перемішається ще на один хід. Збери всі грані!</li>
+    </ol>
+    <div class="grp"><h3>Що тренуємо</h3><div class="chips" id="opChips"></div></div>
+    <div class="grp"><h3>Таблиці</h3><div class="chips" id="tabChips"></div></div>
+    <div class="grp"><h3>Формат відповіді</h3><div class="chips" id="fmtChips"></div></div>
+    <div class="grp"><h3>Складність</h3><div class="chips" id="lvlChips"></div></div>
+    <button class="go" id="startBtn">Перемішати й грати</button>
+  </div>
+</div>
+
+<div class="ov" id="endOv" hidden>
+  <div class="box" role="dialog" aria-labelledby="endTitle">
+    <h2 id="endTitle">Кубик зібрано!</h2>
+    <div class="stars" id="stars"></div>
+    <div class="res">
+      <div><b id="rTime"></b><small>час</small></div>
+      <div><b id="rAcc"></b><small>точність</small></div>
+      <div><b id="rBest"></b><small>найкращий час</small></div>
+    </div>
+    <div id="revWrap"><h3 style="font-size:17px;margin-bottom:8px">Варто повторити</h3><ul class="rev" id="rev"></ul></div>
+    <div class="row"><button class="go" id="againBtn">Ще раз</button><button class="ghost" id="setBtn" style="min-height:54px">Інші налаштування</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const OPS = {
+  mul:  {name: 'Множення', sub: '7 × 8 = 56'},
+  div:  {name: 'Ділення', sub: '56 : 8 = 7'},
+  both: {name: 'Множення і ділення', sub: 'упереміш'}
+};
+const FMTS = {
+  choice: {name: 'Обери правильне', sub: 'кілька тверджень, одне правдиве'},
+  type:   {name: 'Впиши відповідь', sub: 'набери число сам'},
+  tf:     {name: 'Правда чи ні', sub: 'оціни одне твердження'},
+  gap:    {name: 'Пропущене число', sub: '7 × ? = 56'},
+  mix:    {name: 'Мікс форматів', sub: 'щоразу інший'}
+};
+const LEVELS = {
+  1: {name: '1 · Розминка', sub: '4 ходи', len: 4, cards: 3, mixed: false, near: false, limit: 0},
+  2: {name: '2 · Учень', sub: '6 ходів', len: 6, cards: 4, mixed: false, near: false, limit: 0},
+  3: {name: '3 · Знавець', sub: '9 ходів, різні приклади', len: 9, cards: 4, mixed: true, near: false, limit: 0},
+  4: {name: '4 · Майстер', sub: '12 ходів, хитрі пастки', len: 12, cards: 4, mixed: true, near: true, limit: 0},
+  5: {name: '5 · Гросмейстер', sub: '15 ходів, 12 секунд на хід', len: 15, cards: 4, mixed: true, near: true, limit: 12}
+};
+const FACES = [
+  {k: 'U', n: [0,-1,0], col: '#f4f4ef', ink: '#1a1a1a', tf: 'rotateX(90deg)'},
+  {k: 'F', n: [0,0,1],  col: '#00a651', ink: '#ffffff', tf: ''},
+  {k: 'R', n: [1,0,0],  col: '#d0102e', ink: '#ffffff', tf: 'rotateY(90deg)'},
+  {k: 'D', n: [0,1,0],  col: '#ffd500', ink: '#1a1a1a', tf: 'rotateX(-90deg)'},
+  {k: 'B', n: [0,0,-1], col: '#0a4fc4', ink: '#ffffff', tf: 'rotateY(180deg)'},
+  {k: 'L', n: [-1,0,0], col: '#ff6a00', ink: '#1a1a1a', tf: 'rotateY(-90deg)'}
+];
+const AX = {x: 0, y: 1, z: 2};
+const MOVE_NAME = {'x1': 'R', 'x-1': 'L', 'y-1': 'U', 'y1': 'D', 'z1': 'F', 'z-1': 'B'};
+
+const cubeEl = $('#cube'), stage = $('#stage');
+let cubies = [], busy = false, view = {rx: -28, ry: -36}, sound = true, actx = null;
+let S = {op: 'mul', tabs: [2,3,4,5,6,7,8,9], fmt: 'choice', lvl: '1', faceTabs: [], stack: [], peak: 0, right: 0, wrong: 0, streak: 0, t0: 0, elapsed: 0, missed: {}, log: [], phase: 'menu', lastKey: ''};
+let Q = null;
+
+function savePrefs() { try { localStorage.setItem('kubyk-prefs2', JSON.stringify({op: S.op, tabs: S.tabs, fmt: S.fmt, lvl: S.lvl, sound})); } catch (e) {} }
+try {
+  const p = JSON.parse(localStorage.getItem('kubyk-prefs2') || '{}');
+  if (OPS[p.op]) S.op = p.op;
+  if (Array.isArray(p.tabs) && p.tabs.length && p.tabs.every(t => t >= 2 && t <= 9)) S.tabs = p.tabs;
+  if (FMTS[p.fmt]) S.fmt = p.fmt;
+  if (LEVELS[p.lvl]) S.lvl = String(p.lvl);
+  if (p.sound === false) sound = false;
+} catch (e) {}
+
+/* ---------- math ---------- */
+const I3 = () => [[1,0,0],[0,1,0],[0,0,1]];
+function rotM(ax, s) {
+  if (ax === 'x') return [[1,0,0],[0,0,-s],[0,s,0]];
+  if (ax === 'y') return [[0,0,s],[0,1,0],[-s,0,0]];
+  return [[0,-s,0],[s,0,0],[0,0,1]];
+}
+const mul = (A, B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+const app = (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]);
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- cube ---------- */
+function build() {
+  cubeEl.innerHTML = '';
+  cubies = [];
+  const cnt = {};
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    const p = [x, y, z], c = {p: p.slice(), M: I3(), el: document.createElement('div')};
+    c.el.className = 'cubie';
+    const nz = p.filter(v => v !== 0).length;
+    FACES.forEach((f, fi) => {
+      const fd = document.createElement('div');
+      fd.className = 'f';
+      fd.style.transform = `${f.tf} translateZ(calc(var(--c) / 2))`;
+      if (p[0]*f.n[0] + p[1]*f.n[1] + p[2]*f.n[2] === 1) {
+        const k = S.faceTabs[fi], s = document.createElement('div');
+        s.className = 'st';
+        s.style.background = f.col; s.style.color = f.ink;
+        if (nz === 1) { s.classList.add('ctr'); s.innerHTML = `<b>${k}</b><small>таблиця</small>`; }
+        else { cnt[f.k] = cnt[f.k] || 0; const n = 2 + cnt[f.k]++; s.innerHTML = `<b>${k}×${n}</b>`; }
+        fd.appendChild(s);
+      }
+      c.el.appendChild(fd);
+    });
+    cubeEl.appendChild(c.el);
+    cubies.push(c);
+  }
+  renderAll();
+}
+const C = () => cubeEl.offsetWidth || 80;
+function baseTf(c) {
+  const s = C(), M = c.M;
+  return `translate3d(${c.p[0]*s}px,${c.p[1]*s}px,${c.p[2]*s}px) matrix3d(${M[0][0]},${M[1][0]},${M[2][0]},0,${M[0][1]},${M[1][1]},${M[2][1]},0,${M[0][2]},${M[1][2]},${M[2][2]},0,0,0,0,1)`;
+}
+function renderAll() { cubies.forEach(c => c.el.style.transform = baseTf(c)); }
+function renderView() { cubeEl.style.transform = `rotateX(${view.rx}deg) rotateY(${view.ry}deg)`; }
+
+const inMove = (c, mv) => c.p[AX[mv.ax]] === mv.l;
+function applyMove(mv) {
+  const R = rotM(mv.ax, mv.d);
+  cubies.forEach(c => { if (inMove(c, mv)) { c.p = app(R, c.p); c.M = mul(R, c.M); } });
+}
+const inv = mv => ({ax: mv.ax, l: mv.l, d: -mv.d});
+const same = (a, b) => a && b && a.ax === b.ax && a.l === b.l && a.d === b.d;
+const label = mv => MOVE_NAME[mv.ax + mv.l] + (mv.d > 0 ? ' ↻' : ' ↺');
+function randMove(avoidLayerOf, avoidExact) {
+  for (;;) {
+    const mv = {ax: 'xyz'[rnd(3)], l: rnd(2) ? 1 : -1, d: rnd(2) ? 1 : -1};
+    if (avoidLayerOf && mv.ax === avoidLayerOf.ax && mv.l === avoidLayerOf.l) continue;
+    if (same(mv, avoidExact)) continue;
+    return mv;
+  }
+}
+function animate(mv, ms) {
+  return new Promise(res => {
+    const sel = cubies.filter(c => inMove(c, mv)), bases = sel.map(baseTf);
+    const fn = 'rotate' + mv.ax.toUpperCase();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now();
+    const step = now => {
+      const t = reduce ? 1 : Math.min(1, (now - t0) / ms);
+      const e = t < .5 ? 2*t*t : 1 - (-2*t + 2)**2 / 2;
+      sel.forEach((c, i) => c.el.style.transform = `${fn}(${mv.d * 90 * e}deg) ${bases[i]}`);
+      if (t < 1) requestAnimationFrame(step);
+      else { applyMove(mv); renderAll(); res(); }
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- questions ---------- */
+function pickFact() {
+  const miss = Object.keys(S.missed).filter(k => S.tabs.includes(+k.split('x')[0]) && k !== S.lastKey);
+  let k, n;
+  if (miss.length && Math.random() < .35) [k, n] = miss[rnd(miss.length)].split('x').map(Number);
+  else do { k = S.tabs[rnd(S.tabs.length)]; n = 2 + rnd(8); } while (k + 'x' + n === S.lastKey);
+  S.lastKey = k + 'x' + n;
+  const swap = rnd(2);
+  return {k, n, a: swap ? n : k, b: swap ? k : n, key: k + 'x' + n};
+}
+const pickOp = () => S.op === 'both' ? (rnd(2) ? 'mul' : 'div') : S.op;
+const trueVal = (f, op) => op === 'mul' ? f.k * f.n : f.n;
+const stmt = (f, op, v) => op === 'mul' ? `${f.a} × ${f.b} = ${v}` : `${f.k * f.n} : ${f.k} = ${v}`;
+function wrongs(f, op, near) {
+  if (op === 'div') return shuffle([f.n + 1, f.n - 1, f.n + 2, f.n - 2].filter(v => v > 0 && v !== f.n));
+  const {a, b} = f, c = a * b;
+  const close = [a*(b+1), a*(b-1), (a+1)*b, (a-1)*b];
+  const other = [c+1, c-1, c+2, c-2, c+10, c-10];
+  if (c > 9) other.push(+String(c).split('').reverse().join(''));
+  const pool = near ? [...shuffle(close), ...shuffle(other)] : shuffle([...close, ...other]);
+  return [...new Set(pool.filter(v => v > 0 && v !== c))];
+}
+function newQuestion() {
+  const mv = inv(S.stack[S.stack.length - 1]);
+  const L = LEVELS[S.lvl];
+  const kind = S.fmt === 'mix' ? ['choice', 'type', 'tf', 'gap'][rnd(4)] : S.fmt;
+  const f = pickFact(), op = pickOp(), tv = trueVal(f, op);
+  Q = {mv, kind, key: f.key, full: stmt(f, op, tv)};
+  if (kind === 'choice') {
+    let cards;
+    if (!L.mixed) cards = [{txt: Q.full, ok: true}, ...wrongs(f, op, L.near).slice(0, L.cards - 1).map(v => ({txt: stmt(f, op, v), ok: false}))];
+    else {
+      cards = [{txt: Q.full, ok: true}];
+      const used = new Set([f.key]);
+      while (cards.length < L.cards) {
+        const k = S.tabs[rnd(S.tabs.length)], n = 2 + rnd(8);
+        if (used.has(k + 'x' + n) && used.size < S.tabs.length * 8) continue;
+        used.add(k + 'x' + n);
+        const sw = rnd(2), g = {k, n, a: sw ? n : k, b: sw ? k : n}, o2 = pickOp();
+        cards.push({txt: stmt(g, o2, wrongs(g, o2, L.near)[0]), ok: false});
+      }
+    }
+    Q.cards = shuffle(cards);
+  } else if (kind === 'type') {
+    Q.parts = op === 'mul' ? [f.a, '×', f.b, '=', '?'] : [f.k * f.n, ':', f.k, '=', '?'];
+    Q.ans = tv;
+  } else if (kind === 'gap') {
+    if (op === 'mul') { const left = rnd(2); Q.parts = left ? ['?', '×', f.b, '=', f.a * f.b] : [f.a, '×', '?', '=', f.a * f.b]; Q.ans = left ? f.a : f.b; }
+    else { const first = rnd(3) === 0; Q.parts = first ? ['?', ':', f.k, '=', f.n] : [f.k * f.n, ':', '?', '=', f.n]; Q.ans = first ? f.k * f.n : f.k; }
+  } else {
+    Q.truth = Math.random() < .5;
+    Q.shown = Q.truth ? Q.full : stmt(f, op, wrongs(f, op, true)[0]);
+  }
+  Q.typed = '';
+  Q.deadline = L.limit ? Date.now() + L.limit * 1000 : 0;
+  $('#qt').hidden = !L.limit;
+  $('#mvtag').hidden = false;
+  $('#mvtag').textContent = 'Хід ' + label(mv);
+  drawQ();
+  renderPanel();
+}
+const TITLES = {
+  choice: ['Обери правильне твердження', 'Лише одне твердження правдиве. Клавіші 1–4 теж працюють.'],
+  type: ['Впиши відповідь', 'Набери число на клавіатурі або кнопками й натисни ОК.'],
+  gap: ['Знайди пропущене число', 'Яке число сховалося за знаком питання?'],
+  tf: ['Правда чи неправда?', 'Клавіша 1 — правда, 2 — неправда.']
+};
+function slotHtml() { return `<span class="slot${Q.typed ? '' : ' empty'}" id="slot">${Q.typed || '?'}</span>`; }
+function drawQ() {
+  $('#qTitle').textContent = TITLES[Q.kind][0];
+  $('#qSub').textContent = TITLES[Q.kind][1];
+  const box = $('#qBox');
+  if (Q.kind === 'choice') {
+    box.innerHTML = `<div class="cards${Q.cards.length === 3 ? ' three' : ''}">` + Q.cards.map((c, i) => `<button class="card" data-i="${i}"><kbd>${i+1}</kbd>${c.txt}</button>`).join('') + '</div>';
+  } else if (Q.kind === 'tf') {
+    box.innerHTML = `<div class="expr">${Q.shown}</div><div class="tf"><button class="tfb" data-tf="1"><kbd>1</kbd>Правда</button><button class="tfb" data-tf="0"><kbd>2</kbd>Неправда</button></div>`;
+  } else {
+    box.innerHTML = `<div class="expr" id="expr"></div><div class="pad">` +
+      [1,2,3,4,5,6,7,8,9].map(d => `<button class="key" data-d="${d}">${d}</button>`).join('') +
+      `<button class="key" data-d="del" aria-label="Стерти">⌫</button><button class="key" data-d="0">0</button><button class="key go2" data-d="ok">ОК</button></div>`;
+    drawExpr();
+  }
+}
+function drawExpr() { const e = $('#expr'); if (e) e.innerHTML = Q.parts.map(p => p === '?' ? slotHtml() : p).join(' '); }
+
+/* ---------- answering ---------- */
+async function resolve(ok, given, mark) {
+  if (busy || S.phase !== 'play' || !Q) return;
+  busy = true;
+  $('#qt').hidden = true;
+  if (mark) mark();
+  if (ok) {
+    S.right++; S.streak++;
+    S.log.push({ok: true, mv: label(Q.mv), txt: Q.full});
+    beep(520 + Math.min(S.streak, 10) * 40, .18);
+    S.stack.pop();
+    renderPanel();
+    await sleep(250);
+    await animate(Q.mv, 420);
+  } else {
+    S.wrong++; S.streak = 0;
+    S.missed[Q.key] = (S.missed[Q.key] || 0) + 1;
+    S.log.push({ok: false, txt: given, right: Q.full});
+    beep(160, .3, 'sawtooth');
+    renderPanel();
+    $('#qTitle').textContent = 'Не так! Правильно: ' + Q.full;
+    $('#qSub').textContent = 'Кубик перемішується ще на один хід…';
+    await sleep(1600);
+    const pm = randMove(null, inv(S.stack[S.stack.length - 1]));
+    S.stack.push(pm); S.peak = Math.max(S.peak, S.stack.length);
+    renderPanel();
+    await animate(pm, 420);
+  }
+  busy = false;
+  if (!S.stack.length) finish(); else newQuestion();
+}
+function pickCard(i) {
+  const c = Q.cards[i]; if (!c) return;
+  resolve(c.ok, c.txt, () => {
+    const b = [...document.querySelectorAll('.card')];
+    b.forEach((x, j) => x.classList.add(Q.cards[j].ok ? 'ok' : j === i ? 'bad' : 'dim'));
+  });
+}
+function pickTF(v) {
+  const ok = v === Q.truth;
+  resolve(ok, `${Q.shown} — ${v ? 'правда' : 'неправда'}`, () => {
+    document.querySelectorAll('.tfb').forEach(b => { if ((b.dataset.tf === '1') === v) b.classList.add(ok ? 'ok' : 'bad'); });
+  });
+}
+function typeKey(d) {
+  if (busy || !Q || (Q.kind !== 'type' && Q.kind !== 'gap')) return;
+  if (d === 'del') Q.typed = Q.typed.slice(0, -1);
+  else if (d === 'ok') {
+    if (!Q.typed) return;
+    const ok = +Q.typed === Q.ans;
+    const given = Q.parts.map(p => p === '?' ? Q.typed : p).join(' ');
+    resolve(ok, given, () => $('#slot').classList.add(ok ? 'ok' : 'bad'));
+    return;
+  } else if (Q.typed.length < 3) Q.typed = (Q.typed + d).replace(/^0+(?=\d)/, '');
+  drawExpr();
+}
+
+/* ---------- panel ---------- */
+const fmt = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
+function renderPanel() {
+  const n = S.stack.length;
+  $('#left').textContent = S.phase === 'menu' ? '—' : n;
+  $('#leftLbl').textContent = n === 1 ? 'хід до зібраного кубика' : (n >= 2 && n <= 4 ? 'ходи до зібраного кубика' : 'ходів до зібраного кубика');
+  $('#barFill').style.width = S.peak ? (100 * (1 - n / S.peak)) + '%' : '0%';
+  $('#sRight').textContent = S.right; $('#sWrong').textContent = S.wrong; $('#sStreak').textContent = S.streak;
+  $('#sTime').textContent = fmt(S.elapsed);
+  const log = $('#log');
+  if (!S.log.length) log.innerHTML = '<li class="none">Тут з\'являтимуться правильні твердження, якими ти крутив кубик.</li>';
+  else log.innerHTML = S.log.slice().reverse().map(l => l.ok
+    ? `<li><em>${l.mv}</em><span>${l.txt}</span></li>`
+    : `<li class="x"><em>Ой</em><span><s>${l.txt}</s> → ${l.right}</span></li>`).join('');
+}
+function tick() {
+  if (S.phase !== 'play') return;
+  S.elapsed = (Date.now() - S.t0) / 1000;
+  $('#sTime').textContent = fmt(S.elapsed);
+  if (Q && Q.deadline && !busy) {
+    const left = Q.deadline - Date.now(), lim = LEVELS[S.lvl].limit * 1000;
+    $('#qtFill').style.width = Math.max(0, 100 * left / lim) + '%';
+    if (left <= 0) resolve(false, 'час вийшов');
+  }
+}
+
+function beep(f, d, type) {
+  if (!sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch (e) {}
+}
+
+/* ---------- flow ---------- */
+function setFaces() {
+  const t = S.tabs.slice().sort((a, b) => a - b);
+  const pick = t.length > 6 ? shuffle(t.slice()).slice(0, 6).sort((a, b) => a - b) : t;
+  S.faceTabs = FACES.map((_, i) => pick[i % pick.length]);
+}
+async function startGame() {
+  savePrefs();
+  $('#startOv').hidden = true; $('#endOv').hidden = true;
+  setFaces();
+  Object.assign(S, {stack: [], peak: 0, right: 0, wrong: 0, streak: 0, elapsed: 0, missed: {}, log: [], phase: 'scramble', lastKey: ''});
+  $('#hdrSub').textContent = 'Кожен поворот кубика — це правильне твердження з таблиці ' + (S.op === 'div' ? 'ділення.' : S.op === 'both' ? 'множення і ділення.' : 'множення.');
+  build(); renderView();
+  Q = null;
+  $('#qBox').innerHTML = ''; $('#mvtag').hidden = true; $('#qt').hidden = true;
+  $('#qTitle').textContent = 'Перемішуємо…'; $('#qSub').textContent = 'Стеж, як крутиться кубик.';
+  renderPanel();
+  busy = true;
+  for (let i = 0; i < LEVELS[S.lvl].len; i++) {
+    const mv = randMove(S.stack[S.stack.length - 1], null);
+    S.stack.push(mv); S.peak = S.stack.length;
+    $('#left').textContent = S.stack.length;
+    await animate(mv, 150);
+  }
+  busy = false;
+  S.phase = 'play'; S.t0 = Date.now();
+  newQuestion();
+}
+function finish() {
+  S.phase = 'done';
+  S.elapsed = (Date.now() - S.t0) / 1000;
+  Q = null;
+  $('#mvtag').hidden = true; $('#qBox').innerHTML = ''; $('#qt').hidden = true;
+  $('#qTitle').textContent = 'Кубик зібрано!';
+  $('#qSub').textContent = 'Усі грані знову на своїх місцях.';
+  renderPanel();
+  const sp = $('#spin'); sp.classList.remove('win'); void sp.offsetWidth; sp.classList.add('win');
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .25), i * 120));
+  confetti();
+  const total = S.right + S.wrong, acc = total ? Math.round(100 * S.right / total) : 100;
+  const key = `kubyk-best2-${S.op}-${S.fmt}-${S.lvl}`;
+  let best = S.elapsed;
+  try { const b = +localStorage.getItem(key) || 0; if (b && b < best) best = b; else localStorage.setItem(key, S.elapsed); } catch (e) {}
+  const st = acc >= 95 ? 3 : acc >= 75 ? 2 : 1;
+  $('#stars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+  $('#rTime').textContent = fmt(S.elapsed);
+  $('#rAcc').textContent = acc + '%';
+  $('#rBest').textContent = fmt(best);
+  const miss = Object.keys(S.missed);
+  $('#revWrap').hidden = !miss.length;
+  $('#rev').innerHTML = miss.map(k => {
+    const [a, b] = k.split('x').map(Number);
+    return `<li>${S.op === 'div' ? `${a*b} : ${a} = ${b}` : `${a} × ${b} = ${a*b}`}</li>`;
+  }).join('');
+  setTimeout(() => { $('#endOv').hidden = false; $('#againBtn').focus(); }, 1500);
+}
+function confetti() {
+  const cols = ['#ffd500', '#d0102e', '#00a651', '#0a4fc4', '#ff6a00', '#ffffff'];
+  for (let i = 0; i < 70; i++) {
+    const d = document.createElement('i');
+    d.className = 'conf';
+    d.style.left = Math.random() * 100 + '%';
+    d.style.background = cols[i % cols.length];
+    d.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    d.style.animationDelay = Math.random() * .4 + 's';
+    stage.appendChild(d);
+    setTimeout(() => d.remove(), 3800);
+  }
+}
+
+/* ---------- menu ---------- */
+function chips(el, obj, keyName) {
+  el.innerHTML = Object.entries(obj).map(([k, v]) => `<button class="chip" data-k="${k}" aria-pressed="${S[keyName] === k}">${v.name}<small>${v.sub}</small></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; S[keyName] = b.dataset.k; chips(el, obj, keyName); };
+}
+function tabChips() {
+  const el = $('#tabChips');
+  el.innerHTML = [2,3,4,5,6,7,8,9].map(t => `<button class="chip num" data-t="${t}" aria-pressed="${S.tabs.includes(t)}">${t}</button>`).join('') +
+    `<button class="ghost" data-t="all">${S.tabs.length === 8 ? 'Зняти всі' : 'Усі 2–9'}</button>`;
+  el.onclick = e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    if (b.dataset.t === 'all') S.tabs = S.tabs.length === 8 ? [] : [2,3,4,5,6,7,8,9];
+    else { const t = +b.dataset.t; S.tabs = S.tabs.includes(t) ? S.tabs.filter(x => x !== t) : [...S.tabs, t].sort((a, b) => a - b); }
+    tabChips();
+  };
+  $('#startBtn').disabled = !S.tabs.length;
+  $('#startBtn').textContent = S.tabs.length ? 'Перемішати й грати' : 'Обери хоча б одну таблицю';
+}
+function openMenu() {
+  chips($('#opChips'), OPS, 'op');
+  tabChips();
+  chips($('#fmtChips'), FMTS, 'fmt');
+  chips($('#lvlChips'), LEVELS, 'lvl');
+  $('#endOv').hidden = true; $('#startOv').hidden = false;
+  $('#startBtn').focus();
+}
+
+/* ---------- events ---------- */
+$('#qBox').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (c) return pickCard(+c.dataset.i);
+  const t = e.target.closest('.tfb'); if (t) return pickTF(t.dataset.tf === '1');
+  const k = e.target.closest('.key'); if (k) typeKey(k.dataset.d);
+});
+addEventListener('keydown', e => {
+  if (!Q || S.phase !== 'play' || !$('#startOv').hidden) return;
+  if (Q.kind === 'choice' && /^[1-4]$/.test(e.key)) pickCard(+e.key - 1);
+  else if (Q.kind === 'tf' && (e.key === '1' || e.key === '2')) pickTF(e.key === '1');
+  else if (Q.kind === 'type' || Q.kind === 'gap') {
+    if (/^[0-9]$/.test(e.key)) typeKey(e.key);
+    else if (e.key === 'Backspace') { e.preventDefault(); typeKey('del'); }
+    else if (e.key === 'Enter') { e.preventDefault(); typeKey('ok'); }
+  }
+});
+$('#startBtn').onclick = () => { if (!busy && S.tabs.length) startGame(); };
+$('#againBtn').onclick = () => { if (!busy) startGame(); };
+$('#setBtn').onclick = openMenu;
+$('#menuBtn').onclick = () => { if (!busy) openMenu(); };
+$('#viewBtn').onclick = () => { view = {rx: -28, ry: -36}; renderView(); };
+const sndBtn = $('#sndBtn');
+const drawSnd = () => { sndBtn.textContent = 'Звук: ' + (sound ? 'увімк.' : 'вимк.'); sndBtn.setAttribute('aria-pressed', sound); };
+sndBtn.onclick = () => { sound = !sound; drawSnd(); savePrefs(); };
+drawSnd();
+
+let drag = null;
+stage.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = {x: e.clientX, y: e.clientY, rx: view.rx, ry: view.ry}; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  view.ry = drag.ry + (e.clientX - drag.x) * .45;
+  view.rx = Math.max(-85, Math.min(85, drag.rx - (e.clientY - drag.y) * .45));
+  renderView();
+});
+const endDrag = () => drag = null;
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+const ro = new ResizeObserver(() => renderAll()); ro.observe(cubeEl);
+const clock = setInterval(tick, 100);
+
+/* ---------- keep game across reloads ---------- */
+window.claude?.hot?.snapshot?.(() => ({S: {...S, cubes: cubies.map(c => ({p: c.p, M: c.M}))}, view}));
+function boot(data) {
+  if (data && data.S && data.S.phase === 'play' && data.S.cubes && data.S.faceTabs && LEVELS[data.S.lvl]) {
+    const saved = data.S;
+    Object.assign(S, saved);
+    if (data.view) view = data.view;
+    build();
+    saved.cubes.forEach((c, i) => { cubies[i].p = c.p; cubies[i].M = c.M; });
+    renderAll(); renderView();
+    S.t0 = Date.now() - S.elapsed * 1000;
+    $('#startOv').hidden = true;
+    newQuestion();
+    return;
+  }
+  S.faceTabs = [2,3,4,5,6,7];
+  build(); renderView(); renderPanel();
+  openMenu();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
